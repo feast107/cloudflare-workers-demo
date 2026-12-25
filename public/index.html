@@ -3,137 +3,81 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Edge Console · Cloudflare Workers</title>
+    <title>Edge Render Lab</title>
     <link rel="stylesheet" href="/styles.css" />
   </head>
   <body>
-    <div class="layout">
-      <aside class="sidebar">
-        <div class="brand">
-          <div class="mark" aria-hidden="true">F</div>
-          <div>
-            <strong>Edge Console</strong>
-            <span>Cloudflare Workers</span>
+    <canvas id="stage" aria-label="实时渲染画布"></canvas>
+    <div class="scanlines" aria-hidden="true"></div>
+    <div class="vignette" aria-hidden="true"></div>
+
+    <header class="hud-top">
+      <div class="brand">
+        <div class="mark" aria-hidden="true">F</div>
+        <div>
+          <p class="eyebrow">Cloudflare Workers · Zero-dependency</p>
+          <h1>EDGE RENDER LAB</h1>
+        </div>
+      </div>
+      <div class="telemetry">
+        <div class="metric"><span>FPS</span><strong id="fps">--</strong></div>
+        <div class="metric"><span>EDGE</span><strong id="edge">--</strong></div>
+        <div class="metric"><span>MODE</span><strong id="mode-label">NETWORK</strong></div>
+      </div>
+    </header>
+
+    <div class="hint" id="hint">移动鼠标与画面交互 · 快捷键 1-5 切换 · C 调色 · 空格暂停 · S 截图</div>
+
+    <footer class="hud-bottom">
+      <div class="modes" id="modes" aria-label="渲染模式">
+        <button class="mode active" data-mode="network" type="button"><span>01</span>低多边形网络</button>
+        <button class="mode" data-mode="flow" type="button"><span>02</span>流场粒子</button>
+        <button class="mode" data-mode="tunnel" type="button"><span>03</span>霓虹隧道</button>
+        <button class="mode" data-mode="wave" type="button"><span>04</span>干涉波形</button>
+        <button class="mode" data-mode="aurora" type="button"><span>05</span>着色器极光</button>
+      </div>
+
+      <div class="controls">
+        <label class="slider">
+          <span>密度</span>
+          <input id="density" type="range" min="20" max="100" value="60" />
+        </label>
+        <label class="slider">
+          <span>速度</span>
+          <input id="speed" type="range" min="10" max="200" value="80" />
+        </label>
+        <label class="slider">
+          <span>辉光</span>
+          <input id="glow" type="range" min="0" max="100" value="65" />
+        </label>
+        <div class="color-wrap" id="color-wrap">
+          <button id="btn-color" class="action color-btn" type="button" aria-haspopup="true" aria-expanded="false">
+            <span class="color-dot" id="color-dot"></span>颜色
+          </button>
+          <div class="palette-pop" id="palette-pop" role="dialog" aria-label="调色板">
+            <div class="palette-title">选择主色 <span>PALETTE</span></div>
+            <div class="palette-grid" id="palette-grid">
+              <button class="swatch" data-color="#00CED6" style="--swatch:#00CED6" title="青蓝（默认）" type="button"></button>
+              <button class="swatch" data-color="#4FA8FF" style="--swatch:#4FA8FF" title="冰蓝" type="button"></button>
+              <button class="swatch" data-color="#9B5CFF" style="--swatch:#9B5CFF" title="电紫" type="button"></button>
+              <button class="swatch" data-color="#FF3D9A" style="--swatch:#FF3D9A" title="品红" type="button"></button>
+              <button class="swatch" data-color="#FF5A4E" style="--swatch:#FF5A4E" title="烈焰" type="button"></button>
+              <button class="swatch" data-color="#FFB020" style="--swatch:#FFB020" title="琥珀" type="button"></button>
+              <button class="swatch" data-color="#22E58B" style="--swatch:#22E58B" title="翠绿" type="button"></button>
+              <button class="swatch" data-color="#E6F6F7" style="--swatch:#E6F6F7" title="银白" type="button"></button>
+            </div>
+            <div class="palette-custom">
+              <span>自定义</span>
+              <input id="color-picker" type="color" value="#00CED6" aria-label="自定义主色" />
+              <code id="color-hex">#00CED6</code>
+            </div>
           </div>
         </div>
-        <nav class="nav" aria-label="主导航">
-          <button class="nav-item active" data-view="overview" type="button">概览</button>
-          <button class="nav-item" data-view="content" type="button">内容板</button>
-          <button class="nav-item" data-view="api" type="button">API 调试</button>
-          <button class="nav-item" data-view="deploy" type="button">部署信息</button>
-        </nav>
-        <div class="sidebar-foot">
-          <span id="side-env" class="pill">连接中…</span>
-          <button id="btn-theme" class="ghost" type="button">切换主题</button>
-        </div>
-      </aside>
+        <button id="btn-pause" class="action" type="button">暂停</button>
+        <button id="btn-shot" class="action" type="button">截图</button>
+      </div>
+    </footer>
 
-      <main class="main">
-        <header class="topbar">
-          <div>
-            <p class="eyebrow">Workers Builds · Static Assets</p>
-            <h1 id="view-title">概览</h1>
-          </div>
-          <button id="btn-refresh" class="primary" type="button">刷新数据</button>
-        </header>
-
-        <section id="view-overview" class="view">
-          <div class="stats">
-            <article class="stat">
-              <span class="stat-label">运行状态</span>
-              <strong id="stat-health">—</strong>
-              <small id="stat-time">—</small>
-            </article>
-            <article class="stat">
-              <span class="stat-label">边缘节点</span>
-              <strong id="stat-colo">—</strong>
-              <small>来自 request.cf.colo</small>
-            </article>
-            <article class="stat">
-              <span class="stat-label">运行环境</span>
-              <strong id="stat-env">—</strong>
-              <small>来自 Worker vars</small>
-            </article>
-            <article class="stat">
-              <span class="stat-label">构建分支</span>
-              <strong id="stat-branch">—</strong>
-              <small id="stat-commit">—</small>
-            </article>
-          </div>
-          <article class="panel">
-            <div class="panel-head">
-              <h2>快速开始</h2>
-              <span>三步完成仓库驱动部署</span>
-            </div>
-            <ol class="steps">
-              <li>本地用 <code>npm run dev</code> 调试静态页与 <code>/api/*</code></li>
-              <li>推送分支，Workers Builds 自动生成 Preview URL</li>
-              <li>合并 <code>main</code>，自动构建 <code>dist/</code> 并上线生产版本</li>
-            </ol>
-          </article>
-        </section>
-
-        <section id="view-content" class="view hidden">
-          <article class="panel">
-            <div class="panel-head">
-              <h2>内容板</h2>
-              <span>任意内容保存在浏览器本地</span>
-            </div>
-            <form id="form-note" class="note-form">
-              <input id="note-title" type="text" placeholder="标题" maxlength="60" required />
-              <textarea id="note-body" rows="3" placeholder="写点什么，内容随意…" required></textarea>
-              <button class="primary" type="submit">添加内容</button>
-            </form>
-            <div id="note-list" class="note-list"></div>
-          </article>
-        </section>
-
-        <section id="view-api" class="view hidden">
-          <article class="panel">
-            <div class="panel-head">
-              <h2>接口调试</h2>
-              <span>验证 Worker 路由</span>
-            </div>
-            <div class="api-row">
-              <code>GET /api/health</code>
-              <button class="ghost" id="btn-health" type="button">调用</button>
-            </div>
-            <pre id="out-health" class="output">等待请求…</pre>
-            <div class="api-row">
-              <code>GET /api/build</code>
-              <button class="ghost" id="btn-build" type="button">调用</button>
-            </div>
-            <pre id="out-build" class="output">等待请求…</pre>
-            <form id="form-echo" class="echo-form">
-              <label for="echo-input">POST /api/echo · 发送 JSON</label>
-              <textarea id="echo-input" rows="3" spellcheck="false">{"message":"hello from edge"}</textarea>
-              <button class="primary" type="submit">发送 Echo</button>
-            </form>
-            <pre id="out-echo" class="output">等待请求…</pre>
-          </article>
-        </section>
-
-        <section id="view-deploy" class="view hidden">
-          <article class="panel">
-            <div class="panel-head">
-              <h2>部署配置</h2>
-              <span>Workers Builds</span>
-            </div>
-            <table class="kv">
-              <tbody>
-                <tr><th>Worker 名称</th><td><code>cloudflare-workers-demo</code></td></tr>
-                <tr><th>Build command</th><td><code>npm run build</code></td></tr>
-                <tr><th>Deploy command</th><td><code>npx wrangler deploy</code></td></tr>
-                <tr><th>Preview command</th><td><code>npx wrangler preview</code></td></tr>
-                <tr><th>静态资源目录</th><td><code>dist/</code></td></tr>
-                <tr><th>API 优先路由</th><td><code>run_worker_first: ["/api/*"]</code></td></tr>
-              </tbody>
-            </table>
-            <pre id="out-deploy" class="output">构建信息加载中…</pre>
-          </article>
-        </section>
-      </main>
-    </div>
     <script src="/app.js"></script>
   </body>
 </html>
