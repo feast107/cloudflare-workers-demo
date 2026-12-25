@@ -3,60 +3,137 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Cloudflare Workers Demo</title>
+    <title>Edge Console · Cloudflare Workers</title>
     <link rel="stylesheet" href="/styles.css" />
   </head>
   <body>
-    <main class="shell">
-      <header class="hero">
-        <div class="mark" aria-hidden="true">F</div>
-        <div>
-          <p class="eyebrow">Cloudflare Workers + Static Assets</p>
-          <h1>静态站与轻量 API 一体部署</h1>
-          <p class="lead">
-            静态资源由 <code>dist/</code> 直接分发，<code>/api/*</code> 通过
-            <code>run_worker_first</code> 路由到 Worker。推送到 GitHub 即由 Workers Builds 自动构建与部署。
-          </p>
+    <div class="layout">
+      <aside class="sidebar">
+        <div class="brand">
+          <div class="mark" aria-hidden="true">F</div>
+          <div>
+            <strong>Edge Console</strong>
+            <span>Cloudflare Workers</span>
+          </div>
         </div>
-      </header>
+        <nav class="nav" aria-label="主导航">
+          <button class="nav-item active" data-view="overview" type="button">概览</button>
+          <button class="nav-item" data-view="content" type="button">内容板</button>
+          <button class="nav-item" data-view="api" type="button">API 调试</button>
+          <button class="nav-item" data-view="deploy" type="button">部署信息</button>
+        </nav>
+        <div class="sidebar-foot">
+          <span id="side-env" class="pill">连接中…</span>
+          <button id="btn-theme" class="ghost" type="button">切换主题</button>
+        </div>
+      </aside>
 
-      <section class="grid" aria-label="接口演示">
-        <article class="card">
-          <div class="card-head">
-            <h2>健康检查</h2>
-            <code>GET /api/health</code>
+      <main class="main">
+        <header class="topbar">
+          <div>
+            <p class="eyebrow">Workers Builds · Static Assets</p>
+            <h1 id="view-title">概览</h1>
           </div>
-          <button id="btn-health" type="button">刷新状态</button>
-          <pre id="out-health" class="output">等待请求…</pre>
-        </article>
+          <button id="btn-refresh" class="primary" type="button">刷新数据</button>
+        </header>
 
-        <article class="card">
-          <div class="card-head">
-            <h2>构建信息</h2>
-            <code>GET /api/build</code>
+        <section id="view-overview" class="view">
+          <div class="stats">
+            <article class="stat">
+              <span class="stat-label">运行状态</span>
+              <strong id="stat-health">—</strong>
+              <small id="stat-time">—</small>
+            </article>
+            <article class="stat">
+              <span class="stat-label">边缘节点</span>
+              <strong id="stat-colo">—</strong>
+              <small>来自 request.cf.colo</small>
+            </article>
+            <article class="stat">
+              <span class="stat-label">运行环境</span>
+              <strong id="stat-env">—</strong>
+              <small>来自 Worker vars</small>
+            </article>
+            <article class="stat">
+              <span class="stat-label">构建分支</span>
+              <strong id="stat-branch">—</strong>
+              <small id="stat-commit">—</small>
+            </article>
           </div>
-          <button id="btn-build" type="button">刷新构建</button>
-          <pre id="out-build" class="output">等待请求…</pre>
-        </article>
+          <article class="panel">
+            <div class="panel-head">
+              <h2>快速开始</h2>
+              <span>三步完成仓库驱动部署</span>
+            </div>
+            <ol class="steps">
+              <li>本地用 <code>npm run dev</code> 调试静态页与 <code>/api/*</code></li>
+              <li>推送分支，Workers Builds 自动生成 Preview URL</li>
+              <li>合并 <code>main</code>，自动构建 <code>dist/</code> 并上线生产版本</li>
+            </ol>
+          </article>
+        </section>
 
-        <article class="card card-wide">
-          <div class="card-head">
-            <h2>Echo 测试</h2>
-            <code>POST /api/echo</code>
-          </div>
-          <form id="form-echo">
-            <label for="echo-input">发送一段 JSON</label>
-            <textarea id="echo-input" rows="3" spellcheck="false">{"message":"hello from edge"}</textarea>
-            <button type="submit">发送 Echo</button>
-          </form>
-          <pre id="out-echo" class="output">等待请求…</pre>
-        </article>
-      </section>
+        <section id="view-content" class="view hidden">
+          <article class="panel">
+            <div class="panel-head">
+              <h2>内容板</h2>
+              <span>任意内容保存在浏览器本地</span>
+            </div>
+            <form id="form-note" class="note-form">
+              <input id="note-title" type="text" placeholder="标题" maxlength="60" required />
+              <textarea id="note-body" rows="3" placeholder="写点什么，内容随意…" required></textarea>
+              <button class="primary" type="submit">添加内容</button>
+            </form>
+            <div id="note-list" class="note-list"></div>
+          </article>
+        </section>
 
-      <footer class="footer">
-        <span>Workers Builds 流程：本地 dev → push 分支生成 Preview → 合并 main 自动上线</span>
-      </footer>
-    </main>
+        <section id="view-api" class="view hidden">
+          <article class="panel">
+            <div class="panel-head">
+              <h2>接口调试</h2>
+              <span>验证 Worker 路由</span>
+            </div>
+            <div class="api-row">
+              <code>GET /api/health</code>
+              <button class="ghost" id="btn-health" type="button">调用</button>
+            </div>
+            <pre id="out-health" class="output">等待请求…</pre>
+            <div class="api-row">
+              <code>GET /api/build</code>
+              <button class="ghost" id="btn-build" type="button">调用</button>
+            </div>
+            <pre id="out-build" class="output">等待请求…</pre>
+            <form id="form-echo" class="echo-form">
+              <label for="echo-input">POST /api/echo · 发送 JSON</label>
+              <textarea id="echo-input" rows="3" spellcheck="false">{"message":"hello from edge"}</textarea>
+              <button class="primary" type="submit">发送 Echo</button>
+            </form>
+            <pre id="out-echo" class="output">等待请求…</pre>
+          </article>
+        </section>
+
+        <section id="view-deploy" class="view hidden">
+          <article class="panel">
+            <div class="panel-head">
+              <h2>部署配置</h2>
+              <span>Workers Builds</span>
+            </div>
+            <table class="kv">
+              <tbody>
+                <tr><th>Worker 名称</th><td><code>cloudflare-workers-demo</code></td></tr>
+                <tr><th>Build command</th><td><code>npm run build</code></td></tr>
+                <tr><th>Deploy command</th><td><code>npx wrangler deploy</code></td></tr>
+                <tr><th>Preview command</th><td><code>npx wrangler preview</code></td></tr>
+                <tr><th>静态资源目录</th><td><code>dist/</code></td></tr>
+                <tr><th>API 优先路由</th><td><code>run_worker_first: ["/api/*"]</code></td></tr>
+              </tbody>
+            </table>
+            <pre id="out-deploy" class="output">构建信息加载中…</pre>
+          </article>
+        </section>
+      </main>
+    </div>
     <script src="/app.js"></script>
   </body>
 </html>
