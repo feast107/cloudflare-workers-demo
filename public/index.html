@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Cloudflare Workers Demo</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <header class="hero">
+        <div class="mark" aria-hidden="true">F</div>
+        <div>
+          <p class="eyebrow">Cloudflare Workers + Static Assets</p>
+          <h1>静态站与轻量 API 一体部署</h1>
+          <p class="lead">
+            静态资源由 <code>dist/</code> 直接分发，<code>/api/*</code> 通过
+            <code>run_worker_first</code> 路由到 Worker。推送到 GitHub 即由 Workers Builds 自动构建与部署。
+          </p>
+        </div>
+      </header>
+
+      <section class="grid" aria-label="接口演示">
+        <article class="card">
+          <div class="card-head">
+            <h2>健康检查</h2>
+            <code>GET /api/health</code>
+          </div>
+          <button id="btn-health" type="button">刷新状态</button>
+          <pre id="out-health" class="output">等待请求…</pre>
+        </article>
+
+        <article class="card">
+          <div class="card-head">
+            <h2>构建信息</h2>
+            <code>GET /api/build</code>
+          </div>
+          <button id="btn-build" type="button">刷新构建</button>
+          <pre id="out-build" class="output">等待请求…</pre>
+        </article>
+
+        <article class="card card-wide">
+          <div class="card-head">
+            <h2>Echo 测试</h2>
+            <code>POST /api/echo</code>
+          </div>
+          <form id="form-echo">
+            <label for="echo-input">发送一段 JSON</label>
+            <textarea id="echo-input" rows="3" spellcheck="false">{"message":"hello from edge"}</textarea>
+            <button type="submit">发送 Echo</button>
+          </form>
+          <pre id="out-echo" class="output">等待请求…</pre>
+        </article>
+      </section>
+
+      <footer class="footer">
+        <span>Workers Builds 流程：本地 dev → push 分支生成 Preview → 合并 main 自动上线</span>
+      </footer>
+    </main>
+    <script src="/app.js"></script>
+  </body>
+</html>
